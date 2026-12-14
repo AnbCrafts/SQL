@@ -216,3 +216,7 @@ BEGIN
         (N'aarav.user', N'v1$10000$1JT5+OGRMbBsD7Ee1dA2vQ==$YX8DA9H3G7InOuNQzVFptGmcSw6k2rMYWfi27GQyCjY=', 'User',         1,    1);
 END
 GO
+
+
+select * from WebFormAssignment.Accounts
+select * from WebFormAssignment.Customers
