@@ -416,3 +416,124 @@ ORDER BY
     p.PlantID,
     rm.MaterialID;
 GO
+
+--Join Complaint, SalesOrder, and Dealer so that for each Dealer who has at least one complaint, you return only their most recent complaint (ordered by ComplaintDate DESC, ComplaintID DESC).
+
+select 
+d.DealerID,c.ComplaintDate,
+c.ComplaintID 
+from 
+dbo.Complaint as c 
+inner join 
+dbo.SalesOrder as s 
+on c.OrderID = s.OrderID 
+inner join 
+dbo.Dealer as d 
+on d.DealerID = s.DealerID 
+where c.ComplaintDate IS NOT NULL 
+order by 
+c.ComplaintDate desc, c.ComplaintID desc
+
+-- Find distinct SalesOrders (OrderID, OrderDate, DealerName, TotalAmount) that include at least one line item belonging to the 'Interior' category (CategoryName = 'Interior').
+
+SELECT DISTINCT
+    so.OrderID,
+    so.OrderDate,
+    d.DealerName,
+    so.TotalAmount
+FROM dbo.SalesOrder AS so
+INNER JOIN dbo.Dealer AS d
+    ON so.DealerID = d.DealerID
+INNER JOIN dbo.SalesOrderDetails AS sod
+    ON so.OrderID = sod.OrderID
+INNER JOIN dbo.PaintProduct AS pp
+    ON sod.PaintID = pp.PaintID
+INNER JOIN dbo.Category AS c
+    ON pp.CategoryID = c.CategoryID
+WHERE c.CategoryName = 'Interior'
+ORDER BY
+    so.OrderID;
+
+
+	--Q20
+
+	SELECT 
+	DISTINCT vm.MaterialID,
+	MAX(v.VendorID) as vendorID , 
+	COUNT(vm.MaterialID) as MaterialCount 
+	FROM 
+	dbo.Vendor as v 
+	inner join 
+	dbo.VendorMaterial as vm 
+	on v.VendorID = vm.VendorID 
+	GROUP BY vm.MaterialID 
+	HAVING 
+	COUNT(vm.MaterialID) >=2
+
+	--Q21
+
+WITH LatestPaintPrice AS (
+    SELECT
+        PaintID,
+        PackSizeID,
+        PriceID,
+        MRP,
+        EffectiveFrom,
+        ROW_NUMBER() OVER (
+            PARTITION BY PaintID, PackSizeID
+            ORDER BY PriceID DESC
+        ) AS rn
+    FROM dbo.PaintPrice
+)
+SELECT
+    sod.OrderDetailID,
+    sod.OrderID,
+    pp.PaintName,
+    ps.SizeInLiters,
+    sod.Quantity,
+    sod.Price AS BilledPrice,
+    lpp.PriceID AS LatestPriceID,
+    lpp.MRP AS LatestMRP,
+    sod.Price - lpp.MRP AS PriceDifference
+FROM dbo.SalesOrderDetails AS sod
+INNER JOIN dbo.PaintProduct AS pp
+    ON sod.PaintID = pp.PaintID
+INNER JOIN dbo.PackSize AS ps
+    ON sod.PackSizeID = ps.PackSizeID
+LEFT JOIN LatestPaintPrice AS lpp
+    ON sod.PaintID = lpp.PaintID
+   AND sod.PackSizeID = lpp.PackSizeID
+   AND lpp.rn = 1
+ORDER BY
+    sod.OrderID,
+    sod.OrderDetailID;
+
+
+	--Q22
+	SELECT
+    prod.PaintID,
+    prod.PaintName,
+    p1.EffectiveFrom,
+    p1.PackSizeID AS HigherPackSizeID,
+    ps1.SizeInLiters AS HigherPackSizeLiters,
+    p1.MRP AS HigherMRP,
+    p2.PackSizeID AS LowerPackSizeID,
+    ps2.SizeInLiters AS LowerPackSizeLiters,
+    p2.MRP AS LowerMRP
+FROM dbo.PaintPrice AS p1
+INNER JOIN dbo.PaintPrice AS p2
+    ON p1.PaintID = p2.PaintID
+   AND p1.EffectiveFrom = p2.EffectiveFrom
+   AND p1.PackSizeID <> p2.PackSizeID
+   AND p1.MRP > p2.MRP
+INNER JOIN dbo.PaintProduct AS prod
+    ON p1.PaintID = prod.PaintID
+INNER JOIN dbo.PackSize AS ps1
+    ON p1.PackSizeID = ps1.PackSizeID
+INNER JOIN dbo.PackSize AS ps2
+    ON p2.PackSizeID = ps2.PackSizeID
+ORDER BY
+    prod.PaintID,
+    p1.EffectiveFrom,
+    p1.MRP DESC,
+    p2.MRP DESC;
