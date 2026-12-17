@@ -1,7 +1,7 @@
 USE [BERGER_MOBILE_APP_DB];
 GO
 
-CREATE OR ALTER PROC [dbo].[sp_FetchAllSheetDetails]
+CREATE OR ALTER PROC [dbo].[SchemeTrip_BeneficiaryWise_Status_Report_Get]
 AS
 BEGIN
     SET NOCOUNT ON;
